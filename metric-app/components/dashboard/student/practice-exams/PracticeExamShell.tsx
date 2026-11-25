@@ -7,7 +7,7 @@ import {
   Save, Clock, Target, TrendingDown,
 } from 'lucide-react'
 import { useEffect, useCallback, useMemo, useState } from 'react'
-import Image from 'next/image'
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import type { UsePracticeExamReturn } from '@/lib/hooks/student/practice-exams/usePracticeExam'
 import { stripDiffTag } from '@/lib/utils/student/practice-exams/practiceExam.utils'
 import { formatSeconds } from '@/lib/utils/student/practice-exams/practiceExam.utils'
@@ -476,7 +476,7 @@ export default function PracticeExamShell({ hook, onBack }: Props) {
                 This block was previously missing entirely, so even after the
                 data-layer fix, reviewer questions would never show images. */}
             {q.image_url ? (
-              <Image className={styles.questionImage} src={q.image_url} alt="Question reference" width={1200} height={800} unoptimized />
+              <QuestionImage className={styles.questionImage} src={q.image_url} alt="Question reference" />
             ) : null}
 
             {/* MCQ */}

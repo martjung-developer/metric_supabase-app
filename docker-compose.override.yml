@@ -9,11 +9,12 @@ services:
     image: node:22-alpine
     working_dir: /app
     restart: unless-stopped
-    command: sh -c "corepack enable && (test -x node_modules/.bin/next || pnpm install) && pnpm build && mkdir -p .next/standalone/public .next/standalone/.next/static && cp -r public/. .next/standalone/public/ && cp -r .next/static/. .next/standalone/.next/static/ && HOSTNAME=0.0.0.0 PORT=3000 node .next/standalone/server.js"
+    # command: sh -c "corepack enable && (test -x node_modules/.bin/next || pnpm install) && pnpm build && mkdir -p .next/standalone/public .next/standalone/.next/static && cp -r public/. .next/standalone/public/ && cp -r .next/static/. .next/standalone/.next/static/ && HOSTNAME=0.0.0.0 PORT=3000 node .next/standalone/server.js"
+    command: sh -c "corepack enable && pnpm exec next dev --hostname 0.0.0.0 --port 3000"
     ports:
       - "3100:3000"
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_TURNSTILE_ENABLED: "false"
       NEXT_PUBLIC_SIGNUP_OTP_ENABLED: ${SIGNUP_OTP_ENABLED:-false}
@@ -24,6 +25,7 @@ services:
       SUPABASE_INTERNAL_URL: http://api-gw:8000
       SUPABASE_URL: http://kong:8100
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}

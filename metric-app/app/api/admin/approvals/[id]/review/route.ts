@@ -101,7 +101,7 @@ export async function GET(
 
     const { data: questions, error: qError } = await supabase
       .from('questions')
-      .select('id, order_number, scenario, question_text, options, correct_answer')
+      .select('id, order_number, scenario, question_text, image_url, options, correct_answer')
       .eq('question_bank_id', id)
       .order('order_number', { ascending: true, nullsFirst: false })
 
@@ -117,6 +117,7 @@ export async function GET(
         questionNumber: Number(row.order_number ?? idx + 1),
         scenario: row.scenario,
         stem: row.question_text,
+        imageUrl: row.image_url,
         choices,
         correctAnswer: correct,
         hasParseIssue: !correct || !['A', 'B', 'C', 'D'].includes(correct),
@@ -177,7 +178,7 @@ export async function GET(
 
     const { data: questions, error: qError } = await supabase
       .from('questions')
-      .select('id, order_number, scenario, question_text, options, correct_answer')
+      .select('id, order_number, scenario, question_text, image_url, options, correct_answer')
       .eq('exam_id', id)
       .order('order_number', { ascending: true, nullsFirst: false })
 
@@ -193,6 +194,7 @@ export async function GET(
         questionNumber: Number(row.order_number ?? idx + 1),
         scenario: row.scenario,
         stem: row.question_text,
+        imageUrl: row.image_url,
         choices,
         correctAnswer: correct,
         hasParseIssue: !correct || !['A', 'B', 'C', 'D'].includes(correct),

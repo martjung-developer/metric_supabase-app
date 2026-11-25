@@ -13,8 +13,8 @@ export type FacultyProgram =
   | 'BSEd-ENG'
   | 'BSEd-MATH'
   | 'BSEd-SCI'
-  | 'BSARCH'
-  | 'BSID'
+  | 'BS-ARCH'
+  | 'BS-ID'
 
 export interface DepartmentPrograms {
   department: FacultyDepartment
@@ -24,7 +24,7 @@ export interface DepartmentPrograms {
 export const DEPARTMENT_PROGRAMS: DepartmentPrograms[] = [
   { department: 'SBIT',    programs: ['BLIS'] },
   { department: 'SSLATE',  programs: ['BS-PSYCH', 'BEEd', 'BSEd-FIL', 'BSEd-ENG', 'BSEd-MATH', 'BSEd-SCI'] },
-  { department: 'SARFAID', programs: ['BSARCH', 'BSID'] },
+  { department: 'SARFAID', programs: ['BS-ARCH', 'BS-ID'] },
 ]
 
 export const ROLE_TYPE_OPTIONS: FacultyRoleType[] = ['professional', 'major', 'minor']

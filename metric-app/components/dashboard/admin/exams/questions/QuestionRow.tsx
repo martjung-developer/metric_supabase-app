@@ -2,7 +2,7 @@
 // Pure UI — renders a single question row inside a group.
 
 import { FilePenLine, GripVertical, Lightbulb, Pencil, Trash2 } from 'lucide-react'
-import Image from 'next/image'
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import type { Question, QuestionOption } from '@/lib/types/admin/exams/questions/questions.types'
 import { TYPE_META } from '@/lib/utils/admin/questions/helpers'
 import s from '@/app/(dashboard)/admin/exams/[examId]/questions/questions.module.css'
@@ -50,14 +50,10 @@ export function QuestionRow({
         <p className={s.questionText}>{q.question_text}</p>
 
         {q.image_url && (
-          <Image
+          <QuestionImage
             className={s.questionImage}
             src={q.image_url}
             alt={`Image for ${q.question_text}`}
-            width={1200}
-            height={800}
-            unoptimized
-            loading="lazy"
           />
         )}
 

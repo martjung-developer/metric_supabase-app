@@ -3,13 +3,15 @@
 import Image from 'next/image'
 import { Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react'
 import styles from './ZoomableImage.module.css'
 
 interface ZoomableImageProps {
   src: string
   alt: string
   className?: string
+  style?: CSSProperties
+  onError?: () => void
 }
 
 interface Point {
@@ -30,7 +32,7 @@ interface PinchState {
 
 const MAX_FIT_MULTIPLIER = 5
 
-export function ZoomableImage({ src, alt, className }: ZoomableImageProps) {
+export function ZoomableImage({ src, alt, className, style, onError }: ZoomableImageProps) {
   const [open, setOpen] = useState(false)
   const [fitScale, setFitScale] = useState(1)
   const [scale, setScale] = useState(1)
@@ -280,6 +282,8 @@ export function ZoomableImage({ src, alt, className }: ZoomableImageProps) {
         width={1200}
         height={800}
         unoptimized
+        style={style}
+        onError={onError}
         onClick={(event) => {
           triggerRef.current = event.currentTarget
           setOpen(true)
@@ -357,6 +361,7 @@ export function ZoomableImage({ src, alt, className }: ZoomableImageProps) {
                 unoptimized
                 draggable={false}
                 onLoad={fitImage}
+                onError={onError}
                 style={{ transform: `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
               />
             </div>

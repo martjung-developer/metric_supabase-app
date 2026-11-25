@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import Image from 'next/image'
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   AlertCircle,
@@ -665,7 +665,7 @@ export default function MockExamPage() {
 
                 {q.image_url ? (
   <div className={styles.questionImageWrap}>
-    <Image className={styles.questionImage} src={q.image_url} alt="Question reference" width={1200} height={800} unoptimized />
+    <QuestionImage className={styles.questionImage} src={q.image_url} alt="Question reference" />
   </div>
 ) : null}
 

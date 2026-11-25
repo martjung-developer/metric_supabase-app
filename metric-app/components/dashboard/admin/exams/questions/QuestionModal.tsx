@@ -3,7 +3,7 @@
 // Receives all state + handlers from useQuestionForm via props.
 
 import { AlertCircle, CheckCircle2, ImageIcon, Loader2, Pencil, Plus, Save, Trash2, Upload, X } from 'lucide-react'
-import Image from 'next/image'
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import Link from 'next/link'
 import type {
   QuestionForm,
@@ -154,7 +154,7 @@ export function QuestionModal({
             </label>
             {form.image_url ? (
               <div className={s.imagePreviewWrap}>
-                <Image className={s.imagePreview} src={form.image_url} alt="Question image preview" width={1200} height={800} unoptimized />
+                <QuestionImage className={s.imagePreview} src={form.image_url} alt="Question image preview" />
                 <button className={s.btnSecondary} type="button" onClick={onImageRemove} disabled={saving || imageUploading}>
                   <Trash2 size={13} /> Remove
                 </button>

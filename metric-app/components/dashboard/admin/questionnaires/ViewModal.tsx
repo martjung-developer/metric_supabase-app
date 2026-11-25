@@ -9,7 +9,7 @@
 
 import { X, Pencil, CheckCircle2, BookOpen, Image as ImageIcon } from 'lucide-react'
 import { motion, AnimatePresence }           from 'framer-motion'
-import Image                                 from 'next/image'
+import { QuestionImage }                     from '@/components/shared/QuestionImage'
 
 import { modalVariants }               from '@/animations/admin/questionnaires/questionnaires'
 import { TypeTag }                     from './TypeTag'
@@ -88,11 +88,9 @@ export function ViewModal({ q }: { q: Q }) {
                     <ImageIcon size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} />
                     Image
                   </div>
-                  <Image
+                  <QuestionImage
                     src={q.viewQ.image_url ?? ''}
                     alt="Question visual"
-                    width={1200}
-                    height={320}
                     style={{
                       maxWidth: '100%', maxHeight: 320, borderRadius: 8,
                       border: '1px solid #e2e8f0', objectFit: 'contain', display: 'block', height: 'auto',

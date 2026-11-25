@@ -66,10 +66,10 @@ const myExamIds = exams.map((e) => e.id);
 
 // ── FIX: count only mock exams ───────────────────────────────────────────
   const publishedCount: number = exams.filter(
-  (e) => e.is_published && e.approval_status === 'published' && e.exam_type === "mock"
+  (e) => e.is_published && (e.approval_status === 'approved' || e.approval_status === 'published') && e.exam_type === "mock"
 ).length;
 const practiceCount = exams.filter(
-  (e) => e.is_published && e.approval_status === 'published' && e.exam_type === 'practice'
+  (e) => e.is_published && (e.approval_status === 'approved' || e.approval_status === 'published') && e.exam_type === 'practice'
 ).length;
  
   // ── 2. Early-exit when faculty has no exams ──────────────────────────────

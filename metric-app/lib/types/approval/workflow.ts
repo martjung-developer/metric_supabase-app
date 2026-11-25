@@ -99,6 +99,7 @@ export interface ApprovalReviewQuestion {
   questionNumber: number
   scenario: string | null
   stem: string
+  imageUrl?: string | null
   choices: { label: string; text: string }[]
   correctAnswer: string | null
   hasParseIssue: boolean

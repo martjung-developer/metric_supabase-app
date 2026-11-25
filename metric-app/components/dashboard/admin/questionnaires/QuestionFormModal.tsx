@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useRef, useState } from 'react'
-import Image from 'next/image'
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import {
   Plus, Pencil, X, CheckCircle2, AlertTriangle,
   Loader2, ChevronDown, BookOpen, Image as ImageIcon, Upload,
@@ -373,11 +373,9 @@ export function QuestionFormModal({ q }: QuestionFormModalProps) {
 
                 {q.form.image_url ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <Image
+                    <QuestionImage
                       src={q.form.image_url}
                       alt="Question visual preview"
-                      width={800}
-                      height={220}
                       style={{
                         maxWidth: '100%', maxHeight: 220, borderRadius: 8,
                         border: '1px solid #e2e8f0', objectFit: 'contain',

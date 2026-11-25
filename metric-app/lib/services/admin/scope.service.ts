@@ -5,7 +5,7 @@ type DB = SupabaseClient<Database>
 type LooseQueryBuilder = {
   select: (columns: string) => LooseQueryBuilder
   eq: (column: string, value: unknown) => LooseQueryBuilder
-} & PromiseLike<{ data: unknown }>
+} & PromiseLike<{ data: unknown; error: { message: string } | null }>
 
 export interface AdminScope {
   role: 'admin' | 'faculty'
@@ -50,10 +50,14 @@ export async function getScopedPrograms(client: DB, scope: AdminScope): Promise<
   return data ?? []
 }
 
-async function readRows<T>(client: DB, table: string, select: string, filters: Array<[string, string]> = []): Promise<T[]> {
+async function readRows<T>(client: DB, table: string, select: string, filters: Array<[string, string]> = [], failOnError = false): Promise<T[]> {
   let query = (client.from(table as never) as unknown as LooseQueryBuilder).select(select)
   for (const [column, value] of filters) {query = query.eq(column, value)}
-  const { data } = await query
+  const { data, error } = await query
+  if (error) {
+    console.error('[admin.scope] readRows query failed', { table, select, filterColumns: filters.map(([column]) => column) })
+    if (failOnError) {throw new Error('Admin scope lookup failed.')}
+  }
   return (data ?? []) as T[]
 }
 
@@ -62,7 +66,12 @@ export async function getAdminScopeForUser(client: DB, userId: string): Promise<
   const role = profileRows[0]?.role
   if (role !== 'admin' && role !== 'faculty') {return null}
   if (role === 'admin') {
-    const rows = await readRows<{ school_id: string | null }>(client, 'admins', 'school_id', [['user_id', userId]])
+    let rows: { school_id: string | null }[]
+    try {
+      rows = await readRows<{ school_id: string | null }>(client, 'admins', 'school_id', [['user_id', userId]], true)
+    } catch {
+      return { role, schoolId: '', programIds: [], programCodes: [] }
+    }
     const schoolId = rows[0]?.school_id ?? null
     if (!schoolId) {return { role, schoolId: null, programIds: null, programCodes: null }}
     const programs = (await client.from('programs').select('id,code').eq('school_id', schoolId)).data ?? []

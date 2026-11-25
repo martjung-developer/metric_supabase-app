@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import { useUser } from '@/lib/context/AuthContext'
 import { useApprovalQueue } from '@/lib/hooks/approval/useApprovalQueue'
 import { StatusBadge } from '@/components/shared/approval/StatusBadge'
@@ -172,6 +173,7 @@ export default function ApprovalsPage() {
                         </div>
                         {question.scenario && <blockquote className={styles.scenarioBlock}>{question.scenario}</blockquote>}
                         <p className={styles.questionStem}>{question.stem}</p>
+                        {question.imageUrl && <QuestionImage src={question.imageUrl} alt="Question visual" />}
                         <div className={styles.choiceList}>
                           {question.choices.map((choice) => {
                             const isCorrect = choice.label.toUpperCase() === (question.correctAnswer ?? '').toUpperCase()

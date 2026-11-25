@@ -228,7 +228,10 @@ async function buildPayload(args: BuildPayloadArgs) {
 
   // Upload physical file for document type
   if (form.type === 'document' && file) {
-    const upload = await uploadMaterialFile(file, 'uploads', onUploadProgress)
+    if (!form.program_id) {
+      throw new Error('Select a program before uploading a file.')
+    }
+    const upload = await uploadMaterialFile(file, `uploads/${form.program_id}`, onUploadProgress)
     if (!upload.ok) {
       throw new Error(upload.error.message)
     }

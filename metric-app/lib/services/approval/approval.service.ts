@@ -216,15 +216,17 @@ export async function fetchPendingReviewItems(
       `)
       .eq('approval_status', 'pending_review')
 
+  let includeExams = true
+  let includeBanks = true
   if (programIds !== undefined && programIds !== null) {
-    if (!scopedExamIds?.length && !scopedBankIds?.length) {return []}
     if (scopedExamIds?.length) {examsQuery = examsQuery.in('id', scopedExamIds)}
-    if (!scopedBankIds?.length) {return []}
-    banksQuery = banksQuery.in('id', scopedBankIds)
+    else {includeExams = false}
+    if (scopedBankIds?.length) {banksQuery = banksQuery.in('id', scopedBankIds)}
+    else {includeBanks = false}
   }
 
   const [examsRes, banksRes] = await Promise.all([
-    examsQuery.order('submitted_at', { ascending: true }) as unknown as {
+    includeExams ? examsQuery.order('submitted_at', { ascending: true }) as unknown as {
         data: Array<{
           id: string; title: string; submitted_by: string | null
           submitted_at: string | null; review_notes: string | null
@@ -233,8 +235,8 @@ export async function fetchPendingReviewItems(
           profiles: { full_name: string | null } | { full_name: string | null }[] | null
         }> | null
         error: unknown
-      },
-    banksQuery.order('submitted_at', { ascending: false }) as unknown as {
+      } : Promise.resolve({ data: null, error: null }),
+    includeBanks ? banksQuery.order('submitted_at', { ascending: false }) as unknown as {
         data: Array<{
           id: string; title: string; submitted_by: string | null
           submitted_at: string | null; review_notes: string | null
@@ -243,12 +245,25 @@ export async function fetchPendingReviewItems(
           profiles: { full_name: string | null } | { full_name: string | null }[] | null
         }> | null
         error: unknown
-      },
+      } : Promise.resolve({ data: null, error: null }),
   ])
+
+  if (examsRes.error) {
+    console.error('[approval] pending query failed', {
+      table: 'exams',
+      message: (examsRes.error as { message?: string }).message ?? 'Query failed',
+    })
+  }
+  if (banksRes.error) {
+    console.error('[approval] pending query failed', {
+      table: 'question_banks',
+      message: (banksRes.error as { message?: string }).message ?? 'Query failed',
+    })
+  }
 
   const items: PendingReviewItem[] = []
 
-  for (const row of examsRes.data ?? []) {
+  for (const row of examsRes.error ? [] : examsRes.data ?? []) {
     items.push({
       id:          row.id,
       entityType:  'exam',
@@ -266,7 +281,7 @@ export async function fetchPendingReviewItems(
     })
   }
 
-  for (const row of banksRes.data ?? []) {
+  for (const row of banksRes.error ? [] : banksRes.data ?? []) {
     items.push({
       id:          row.id,
       entityType:  'question_bank',

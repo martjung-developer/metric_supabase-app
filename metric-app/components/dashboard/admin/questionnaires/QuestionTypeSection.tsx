@@ -8,7 +8,7 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
+import { QuestionImage } from '@/components/shared/QuestionImage'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronDown, HelpCircle, Eye, Pencil, Trash2,
@@ -197,14 +197,10 @@ export function QuestionTypeSection({
                                         {q.points} pt{q.points !== 1 ? 's' : ''}
                                       </div>
                                       {hasImage && (
-                                        <Image
+                                        <QuestionImage
                                           className={styles.questionImagePreview}
                                           src={q.image_url ?? ''}
                                           alt={`Image for ${q.question_text}`}
-                                          width={1200}
-                                          height={800}
-                                          unoptimized
-                                          loading="lazy"
                                         />
                                       )}
                                       {formatModified(q) && (

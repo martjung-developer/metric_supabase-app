@@ -119,7 +119,10 @@ function extractStoragePath(pathOrUrl: string): string {
 
 function getDirectStorageUrl(projectUrl: string): string {
   const parsed = new URL(projectUrl)
-  const projectRef = parsed.hostname.split('.')[0]
+  if (!parsed.hostname.endsWith('.supabase.co')) {
+    return parsed.origin
+  }
+  const projectRef = parsed.hostname.slice(0, -'.supabase.co'.length)
   return `${parsed.protocol}//${projectRef}.storage.supabase.co`
 }
 
