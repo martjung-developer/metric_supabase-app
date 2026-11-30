@@ -15,7 +15,6 @@
 import type { UserRole } from '@/lib/types/auth'
 export * from '@/lib/types/auth'
 
-type YearLevel = string | number
 
 // ── ID patterns ───────────────────────────────────────────────────────────────
 
@@ -180,13 +179,6 @@ export function validateEmail(email: string): string | null {
   return null
 }
 
-// ── Year level validation ─────────────────────────────────────────────────────
-
-export function validateYearLevel(level: YearLevel | null): string | null {
-  if (level === null) { return 'Please select your year level.' }
-  return null
-}
-
 // ── Password strength ─────────────────────────────────────────────────────────
 
 export type PasswordStrength = 'weak' | 'fair' | 'good' | 'strong'
@@ -197,13 +189,6 @@ export function getPasswordStrength(pw: string): PasswordStrength | null {
   if (pw.length < 10) { return 'fair' }
   if (/[A-Z]/.test(pw) && /[0-9]/.test(pw)) { return 'strong' }
   return 'good'
-}
-
-// ── Year level helpers ────────────────────────────────────────────────────────
-
-export function getYearLabel(level: unknown | null): string {
-  if (level === null) { return '—' }
-  return String(level)
 }
 
 // ── OTP formatting ────────────────────────────────────────────────────────────

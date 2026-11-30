@@ -18,7 +18,6 @@ type CreateProfileBody = {
   programId: string
   programCode?: string
   schoolId?: string | null
-  yearLevel: number
 }
 
 type SupabaseDiagnostic = {
@@ -56,8 +55,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     (!(body as Record<string, unknown>).userId && typeof (body as Record<string, unknown>).password !== 'string') ||
     typeof (body as Record<string, unknown>).studentId !== 'string' ||
     typeof (body as Record<string, unknown>).fullName !== 'string' ||
-    typeof (body as Record<string, unknown>).programId !== 'string' ||
-    typeof (body as Record<string, unknown>).yearLevel !== 'number'
+    typeof (body as Record<string, unknown>).programId !== 'string'
   ) {
     return NextResponse.json(
       { success: false, error: 'Missing or invalid required fields.' },
@@ -72,19 +70,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     fullName,
     programId,
     schoolId,
-    yearLevel,
   } = body as CreateProfileBody
 
   const submittedEmail = (body as CreateProfileBody).userEmail
   if (!submittedEmail || !isAllowedEmail(submittedEmail)) {
     return NextResponse.json({ success: false, error: ALLOWED_EMAIL_ERROR }, { status: 403 })
-  }
-
-  if (!Number.isInteger(yearLevel) || yearLevel < 1 || yearLevel > 5) {
-    return NextResponse.json(
-      { success: false, error: 'Invalid year level.' },
-      { status: 422 },
-    )
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY
@@ -224,7 +214,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     id: userId,
     user_id: userId,
     student_id: studentId,
-    year_level: Number(yearLevel),
     program_id: programRow.id,
     school_id: schoolId ?? programRow.school_id ?? null,
   }

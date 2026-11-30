@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/types/database'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
-import { normaliseId } from '@/lib/utils/auth'
+import { detectRoleFromId, normaliseId } from '@/lib/utils/auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -12,6 +12,8 @@ const IP_LIMIT = 20
 const ID_LIMIT = 5
 const requests = new Map<string, { count: number; expiresAt: number }>()
 const LOGIN_DIAGNOSTIC = 'login-diagnostic-v1'
+type LoginRole = 'student' | 'faculty' | 'admin'
+const LOGIN_ROLES = new Set<LoginRole>(['student', 'faculty', 'admin'])
 const genericFailure = () => NextResponse.json(
   { success: false, error: 'Invalid ID or password' },
   { status: 401 },
@@ -58,12 +60,17 @@ export async function POST(request: NextRequest) {
       return genericFailure()
     }
     const input = body as Record<string, unknown>
-    if (typeof input.id !== 'string' || typeof input.password !== 'string' || (input.captchaToken !== undefined && typeof input.captchaToken !== 'string')) {
+    if (typeof input.id !== 'string' || typeof input.password !== 'string' ||
+        (input.role !== undefined && (typeof input.role !== 'string' || !LOGIN_ROLES.has(input.role as LoginRole))) ||
+        (input.captchaToken !== undefined && typeof input.captchaToken !== 'string')) {
       return genericFailure()
     }
 
     const id = normaliseId(input.id)
     const password = input.password
+    const role = typeof input.role === 'string'
+      ? input.role as LoginRole
+      : detectRoleFromId(id) as LoginRole | null
     const captchaToken = typeof input.captchaToken === 'string' ? input.captchaToken : ''
     const ip = request.headers.get('x-real-ip')?.trim()
       || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -89,72 +96,54 @@ export async function POST(request: NextRequest) {
       console.error('[login-with-id] Supabase URL or service role key is missing')
       return diagnosticFailure('server configuration is missing')
     }
-    const [studentResult, facultyResult, adminResult] = await Promise.all([
-      service.from('students').select('id, user_id').eq('student_id', id).maybeSingle()
-        .overrideTypes<{ id: string; user_id: string | null }, { merge: false }>(),
-      service.from('faculty').select('user_id, is_active').eq('faculty_id', id).maybeSingle()
-        .overrideTypes<{ user_id: string | null; is_active: boolean }, { merge: false }>(),
-      service.from('admins').select('user_id').eq('admin_id', id).maybeSingle()
-        .overrideTypes<{ user_id: string | null }, { merge: false }>(),
-    ])
-    const lookupError = studentResult.error ?? facultyResult.error ?? adminResult.error
+    let userId: string | null = null
+    let lookupError: { code: string; message: string } | null = null
+
+    if (role === 'student') {
+      const result = await service.from('students').select('id, user_id').eq('student_id', id).maybeSingle()
+        .overrideTypes<{ id: string; user_id: string | null }, { merge: false }>()
+      lookupError = result.error
+      userId = result.data?.user_id ?? result.data?.id ?? null
+    } else if (role === 'faculty') {
+      const result = await service.from('faculty').select('user_id, is_active').eq('faculty_id', id).maybeSingle()
+        .overrideTypes<{ user_id: string | null; is_active: boolean }, { merge: false }>()
+      lookupError = result.error
+      userId = result.data?.is_active ? result.data.user_id : null
+    } else if (role === 'admin') {
+      const result = await service.from('admins').select('user_id').eq('admin_id', id).maybeSingle()
+        .overrideTypes<{ user_id: string | null }, { merge: false }>()
+      lookupError = result.error
+      userId = result.data?.user_id ?? null
+    }
+
     if (lookupError) {
       console.error('[login-with-id] ID lookup failed', { code: lookupError.code, message: lookupError.message })
       return diagnosticFailure('account lookup failed; check schema, grants, and service key')
     }
 
-    // `id` references profiles; `user_id` is the explicit Auth link and may
-    // be the only populated key for imported student records.
-    const userId = studentResult.data?.user_id ?? studentResult.data?.id
-      ?? (facultyResult.data?.is_active ? facultyResult.data.user_id : null)
-      ?? adminResult.data?.user_id
-    let foundUser = Boolean(userId)
-    let email: string | null = null
+    const profileLookupId = userId ?? '00000000-0000-0000-0000-000000000000'
+    const { data: emailProfile } = await service
+      .from('profiles')
+      .select('email')
+      .eq('id', profileLookupId)
+      .maybeSingle()
+    let email = emailProfile?.email ?? null
 
-    if (userId) {
-      const { data } = await service.from('profiles').select('email').eq('id', userId).maybeSingle()
-      email = data?.email ?? null
-      // Imported/legacy accounts may have an auth user and student row but
-      // no profiles row. Auth email is sufficient for password verification;
-      // downstream routing still requires a profile and will explain setup.
-      if (!email) {
-        const { data: authUser, error } = await service.auth.admin.getUserById(userId)
-        if (error) {
-          console.error('[login-with-id] auth user lookup failed', { message: error.message })
-          return diagnosticFailure('Auth user lookup failed')
-        }
-        email = authUser.user?.email ?? null
+    if (!email && userId) {
+      const { data: authUser, error: authUserError } = await service.auth.admin.getUserById(userId)
+      if (authUserError) {
+        console.error('[login-with-id] auth user lookup failed', { message: authUserError.message })
+        return diagnosticFailure('Auth user lookup failed')
       }
-    } else if (/^\d{2}-\d{4}-\d{3}$/.test(id)) {
-      let page = 1
-      let match: Awaited<ReturnType<typeof service.auth.admin.getUserById>>['data']['user'] | null = null
-      while (!match) {
-        const { data, error } = await service.auth.admin.listUsers({ page, perPage: 1000 })
-        if (error) {
-          console.error('[login-with-id] auth user search failed', { message: error.message })
-          return diagnosticFailure('Auth account search failed')
-        }
-        match = data.users.find((user) => {
-        const studentId = (user.user_metadata as Record<string, unknown> | null)?.student_id
-        return typeof studentId === 'string' && normaliseId(studentId) === id
-        }) ?? null
-        if (data.users.length < 1000) break
-        page += 1
-      }
-      if (match?.id) {
-        foundUser = true
-        const { data: profile } = await service.from('profiles').select('email').eq('id', match.id).maybeSingle()
-        email = profile?.email ?? match.email ?? null
-      }
+      email = authUser.user?.email ?? null
     }
 
-    if (!email) {
-      console.error(`[login-with-id] ${foundUser ? 'linked account has no Auth email' : 'ID was not found in account tables or Auth metadata'}`)
-      return genericFailure()
-    }
+    // Use the same password-auth request for unknown IDs so the response path
+    // does not disclose whether the selected role's ID record exists.
     const supabase = await createSessionClient()
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
+    const authEmail = email ?? `unknown-${encodeURIComponent(id)}@invalid.invalid`
+    const { data: authData, error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
       password,
       ...(captchaToken ? { options: { captchaToken } } : {}),
     })
@@ -166,6 +155,29 @@ export async function POST(request: NextRequest) {
         const safeMessage = error.message.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
         console.error(`[TEMP-DIAG] signin_error:${safeMessage}`)
       }
+    }
+
+    const authenticatedUserId = authData.user?.id ?? userId ?? '00000000-0000-0000-0000-000000000000'
+    const { data: profile, error: profileError } = await service
+      .from('profiles')
+      .select('role')
+      .eq('id', authenticatedUserId)
+      .maybeSingle()
+
+    if (profileError) {
+      console.error('[login-with-id] Profile role lookup failed', { code: profileError.code, message: profileError.message })
+      if (error) {
+        await supabase.auth.signOut()
+        return genericFailure()
+      }
+      await supabase.auth.signOut()
+      return diagnosticFailure('profile lookup failed')
+    }
+
+    const roleMatches = profile?.role === role
+    if (error || !email || !authData.user || !roleMatches) {
+      // Clear a session if password auth succeeded but this portal was wrong.
+      await supabase.auth.signOut()
       return genericFailure()
     }
 

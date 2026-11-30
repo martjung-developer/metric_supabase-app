@@ -2,12 +2,6 @@
 import { motion }           from 'framer-motion'
 import { ArrowRight }       from 'lucide-react'
 import type { SignupState } from '@/lib/types/auth/'
-import type { ProgramCode } from '@/lib/types/auth/'
-import {
-  isProgramCode,
-  getProgramLabel,
-  getYearLabel,
-} from '@/lib/utils/auth/'
 import { SignupBackButton } from '../SignupBackButton'
 import styles from '@/app/(auth)/auth.module.css'
 
@@ -30,13 +24,7 @@ export function Step4Summary({ state, loading, onBack, onSubmit }: Step4SummaryP
     { label: 'Email',       value: state.email     },
     {
       label: 'Program',
-      value: isProgramCode(state.programCode)
-        ? getProgramLabel(state.programCode as ProgramCode)
-        : '—',
-    },
-    {
-      label: 'Year Level',
-      value: getYearLabel(state.yearLevel),
+      value: state.programCode || '—',
     },
   ]
 

@@ -15,7 +15,6 @@ import {
   validateFullName,
   validateEmail,
   validatePhone,
-  validateYearLevel,
   extractErrorMessage,
   getPasswordStrength,
 } from '@/lib/utils/auth'
@@ -23,11 +22,10 @@ import type { Database } from '@/lib/types/database'
 // Local types and initial state to avoid missing exports.
 type SignupStep = 'id' | 'credentials' | 'program' | 'review' | 'verify'
 type ProgramCode = string
-type YearLevel = number
 type AuthResult = { success: boolean; error?: string | null; emailConfirmationRequired?: boolean; userId?: string }
 export type SignupProgram = Pick<
   Database['public']['Tables']['programs']['Row'],
-  'id' | 'code' | 'name' | 'full_name' | 'major' | 'years' | 'school_id'
+  'id' | 'code' | 'name' | 'full_name' | 'major' | 'school_id'
 >
 
 interface SignupState {
@@ -39,7 +37,6 @@ interface SignupState {
   password: string
   programCode: ProgramCode | null
   selectedProgram: SignupProgram | null
-  yearLevel: YearLevel | null
 }
 
 const INITIAL_SIGNUP_STATE: SignupState = {
@@ -51,7 +48,6 @@ const INITIAL_SIGNUP_STATE: SignupState = {
   password: '',
   programCode: null,
   selectedProgram: null,
-  yearLevel: null,
 }
 
 // ── Step order ────────────────────────────────────────────────────────────────
@@ -146,11 +142,8 @@ export function useSignup(): UseSignupReturn {
   const handleProgramNext = useCallback(() => {
     if (!state.programCode || !state.selectedProgram) { setError('Please select your program.'); return }
 
-    const yrErr = validateYearLevel(state.yearLevel)
-    if (yrErr) { setError(yrErr); return }
-
     patch({ step: 'review' })
-  }, [state.programCode, state.selectedProgram, state.yearLevel, patch])
+  }, [state.programCode, state.selectedProgram, patch])
 
   // ── Step 4: Final submit ──────────────────────────────────────────────────
 
@@ -160,12 +153,6 @@ export function useSignup(): UseSignupReturn {
       setError(err)
       return { success: false, error: err }
     }
-    if (state.yearLevel === null) {
-      const err = 'Year level is required.'
-      setError(err)
-      return { success: false, error: err }
-    }
-
     setLoading(true)
     setError(null)
 
@@ -176,7 +163,6 @@ export function useSignup(): UseSignupReturn {
         state.email,
         state.password,
         state.selectedProgram,
-        state.yearLevel   as YearLevel,
         state.phone       || undefined,
       )
       if (!result.success) { setError(result.error ?? null) }

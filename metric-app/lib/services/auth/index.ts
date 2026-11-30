@@ -3,10 +3,9 @@
 // Client-side auth service layer.
 //
 // signInWithId flow:
-//   1. POST /api/auth/resolve-user-by-id  → get email from ID
-//   2. supabase.auth.signInWithPassword   → create session
-//   3. profiles.role                      → canonical role
-//   4. getDashboardByRole                 → redirect path
+//   1. POST /api/auth/login-with-id       → role-scoped ID lookup + password auth
+//   2. profiles.role                      → canonical role
+//   3. getDashboardByRole                 → redirect path
 //
 // signUpStudent flow:
 //   1. supabase.auth.signUp               → create auth user
@@ -17,6 +16,7 @@
 import { createClient }       from '@/lib/supabase/client'
 import { normaliseId, isAllowedEmail, ALLOWED_EMAIL_ERROR } from '@/lib/utils/auth'
 import { getDashboardByRole } from '@/lib/auth/routing'
+import type { UserRole } from '@/lib/types/auth'
 type AuthResult = {
   success: boolean
   error?: string
@@ -31,13 +31,12 @@ type ResolveUserResult = {
   error?: string
 }
 
-type YearLevel = number | string
 import type { Database } from '@/lib/types/database'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
 type SignupProgram = Pick<
   Database['public']['Tables']['programs']['Row'],
-  'id' | 'code' | 'name' | 'full_name' | 'major' | 'years' | 'school_id'
+  'id' | 'code' | 'name' | 'full_name' | 'major' | 'school_id'
 >
 
 // ── resolveUserById ───────────────────────────────────────────────────────────
@@ -66,13 +65,19 @@ export async function resolveUserById(rawId: string): Promise<ResolveUserResult>
 export async function signInWithId(
   rawId:    string,
   password: string,
+  role?:    UserRole,
   captchaToken?: string,
 ): Promise<AuthResult> {
   try {
     const response = await fetch('/api/auth/login-with-id', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: normaliseId(rawId), password, captchaToken }),
+      body: JSON.stringify({
+        id: normaliseId(rawId),
+        password,
+        ...(role ? { role } : {}),
+        captchaToken,
+      }),
     })
     const payload = await response.json() as { error?: string; diagnostic?: string }
     if (!response.ok) {
@@ -118,7 +123,6 @@ export async function signUpStudent(
   email:       string,
   password:    string,
   program:     SignupProgram,
-  yearLevel:   YearLevel,
   phone?:      string,
 ): Promise<AuthResult> {
   if (!isAllowedEmail(email)) { return { success: false, error: ALLOWED_EMAIL_ERROR } }
@@ -134,7 +138,6 @@ export async function signUpStudent(
         programId: program.id,
         programCode: program.code,
         schoolId: program.school_id,
-        yearLevel: Number(yearLevel),
         phone: phone?.trim() ?? '',
       }),
     })

@@ -5,13 +5,13 @@
 import { Suspense, useRef, useState, useEffect } from 'react'
 import Image                       from 'next/image'
 import Link                        from 'next/link'
-import { useSearchParams }         from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Eye, EyeOff, ArrowRight, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react'
 import { MoleculeBackground }      from '@/animations/auth/MoleculeBackground'
 import { signInWithId } from '@/lib/services/auth'
 import Turnstile, { type TurnstileHandle } from '@/components/auth/Turnstile'
-import { detectRoleFromId, validateLoginId, getStaffPrefix }  from '@/lib/utils/auth'
+import { detectRoleFromId, normaliseId } from '@/lib/utils/auth'
 import type { UserRole } from '@/lib/types/auth'
 import styles from '../auth.module.css'
 
@@ -43,20 +43,6 @@ function isValidRole(v: string | null): v is UserRole {
   return v === 'student' || v === 'faculty' || v === 'admin'
 }
 
-/**
- * Pre-resolve badge label (before the server confirms the actual role):
- *   Student ID  → "Student"
- *   Staff ID    → "Staff (PREFIX)"
- *   Unknown     → null
- */
-function getPreResolveBadgeLabel(userId: string): string | null {
-  const role = detectRoleFromId(userId)
-  if (!role) { return null }
-  if (role === 'student') { return 'Student' }
-  const prefix = getStaffPrefix(userId)
-  return prefix ? `Staff (${prefix})` : 'Staff'
-}
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function LoginPage() {
@@ -69,10 +55,16 @@ export default function LoginPage() {
 
 function LoginContent() {
   const turnstileEnabled = process.env.NEXT_PUBLIC_TURNSTILE_ENABLED !== 'false'
+  const router = useRouter()
   const searchParams = useSearchParams()
   const queryRole    = searchParams.get('role')
-  const nextPath     = searchParams.get('next') ?? undefined
   const selectedRole = isValidRole(queryRole) ? queryRole : null
+
+  useEffect(() => {
+    if (queryRole !== null && !selectedRole) {
+      router.replace('/role-select')
+    }
+  }, [queryRole, router, selectedRole])
 
   const [userId,       setUserId]       = useState('')
   const [password,     setPassword]     = useState('')
@@ -80,24 +72,10 @@ function LoginContent() {
   const [loading,      setLoading]      = useState(false)
   const [error,        setError]        = useState<string | null>(null)
   const [idError,      setIdError]      = useState<string | null>(null)
-  const [detectedRole, setDetectedRole] = useState<UserRole | null>(null)
-  const [badgeLabel,   setBadgeLabel]   = useState<string | null>(null)
-  const [mismatch,     setMismatch]     = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const turnstileRef = useRef<TurnstileHandle>(null)
-
-  // ── Real-time ID analysis ─────────────────────────────────────────────────
-  useEffect(() => {
-    const detected = detectRoleFromId(userId)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDetectedRole(detected)
-    setBadgeLabel(getPreResolveBadgeLabel(userId))
-    setMismatch(
-      detected !== null &&
-      selectedRole !== null &&
-      detected !== selectedRole,
-    )
-  }, [userId, selectedRole])
+  const detectedRole = detectRoleFromId(userId)
+  const displayRole  = selectedRole ?? detectedRole
 
   function handleIdChange(value: string) {
     setUserId(value)
@@ -107,8 +85,8 @@ function LoginContent() {
 
   function validateIdOnBlur() {
     if (!userId.trim()) { return }
-    const err = validateLoginId(userId)
-    setIdError(err ?? null)
+    const validFormat = /^(?:\d{2}-\d{4}-\d{3}|[a-z]+-\d{5,6})$/i.test(normaliseId(userId))
+    setIdError(validFormat ? null : 'Enter a valid ID.')
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -118,27 +96,16 @@ function LoginContent() {
     setError(null)
     setIdError(null)
 
-    const idErr = validateLoginId(userId)
-    if (idErr) { setIdError(idErr); return }
+    if (!userId.trim()) { setIdError('Please enter your ID.'); return }
+    const validFormat = /^(?:\d{2}-\d{4}-\d{3}|[a-z]+-\d{5,6})$/i.test(normaliseId(userId))
+    if (!validFormat) { setIdError('Enter a valid ID.'); return }
     if (!password) { setError('Please enter your password.'); return }
-
-    // Mismatch: warn inline but do not block — server role is authoritative
-    if (mismatch && detectedRole) {
-      setError(
-        `Your ID looks like a ${ROLE_LABELS[detectedRole]} ID` +
-        (selectedRole ? `, not ${ROLE_LABELS[selectedRole]}` : '') +
-        `. Signing in as ${ROLE_LABELS[detectedRole]}.`,
-      )
-      // intentional fall-through
-    }
-
     setLoading(true)
-    const result = await signInWithId(userId.trim(), password, captchaToken)
+    const result = await signInWithId(userId.trim(), password, selectedRole ?? undefined, captchaToken)
     setLoading(false)
 
     if (result.success && result.redirectTo) {
-      const dest = nextPath ?? result.redirectTo
-      window.location.href = dest
+      window.location.href = result.redirectTo
       return
     }
 
@@ -150,6 +117,8 @@ function LoginContent() {
 
   }
 
+  if (queryRole !== null && !selectedRole) { return null }
+
   return (
     <>
       <MoleculeBackground />
@@ -159,7 +128,7 @@ function LoginContent() {
 
           {/* ── Back + Logo ── */}
           <div className={styles.logoWrap} style={{ position: 'relative' }}>
-            <Link href="/" className={styles.cardBackLink} aria-label="Back to role selection">
+            <Link href="/role-select" className={styles.cardBackLink} aria-label="Back to role selection">
               <ArrowLeft size={13} strokeWidth={2} />
               Back
             </Link>
@@ -180,24 +149,24 @@ function LoginContent() {
           </div>
 
           {/* ── Role hint pill ── */}
-          {selectedRole && (
+          {displayRole && (
             <div className={styles.roleHintRow}>
               <span className={styles.roleHintLabel}>Signing in as</span>
-              <span className={styles.roleHintPill} data-role={selectedRole}>
-                {ROLE_LABELS[selectedRole]}
+              <span className={styles.roleHintPill} data-role={displayRole}>
+                {ROLE_LABELS[displayRole]}
               </span>
-              <Link href="/" className={styles.roleHintChange}>Change</Link>
+              <Link href="/role-select" className={styles.roleHintChange}>Change</Link>
             </div>
           )}
 
           <h1 className={styles.heading}>Welcome back</h1>
           <p className={styles.subheading}>Enter your credentials to access your account</p>
 
-          {/* ── Error / mismatch banner ── */}
+          {/* ── Error banner ── */}
           <AnimatePresence>
             {error && (
               <motion.div
-                className={`${styles.errorBanner} ${mismatch ? styles.errorBannerWarn : ''}`}
+                className={styles.errorBanner}
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
@@ -216,19 +185,6 @@ function LoginContent() {
               <div className={styles.fieldRow}>
                 <label className={styles.label} htmlFor="login-id">ID NUMBER</label>
 
-                <AnimatePresence>
-                  {badgeLabel && (
-                    <motion.span
-                      className={`${styles.detectedBadge} ${mismatch ? styles.detectedBadgeMismatch : ''}`}
-                      initial={{ opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.18 }}
-                    >
-                      {mismatch ? '⚠ ' : '✓ '}Detected: {badgeLabel}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
               </div>
 
               <input
@@ -236,7 +192,6 @@ function LoginContent() {
                 className={[
                   styles.input,
                   idError   ? styles.inputError    : '',
-                  mismatch  ? styles.inputMismatch : '',
                 ].join(' ')}
                 type="text"
                 placeholder="23-0249-605  or  SBIT-16113"
@@ -251,11 +206,6 @@ function LoginContent() {
                 <span className={styles.fieldError}>{idError}</span>
               )}
 
-              {mismatch && detectedRole && !idError && (
-                <span className={styles.fieldWarn}>
-                  ID looks like {ROLE_LABELS[detectedRole]} — will sign in as {ROLE_LABELS[detectedRole]}.
-                </span>
-              )}
             </motion.div>
 
             {/* ── Password ── */}

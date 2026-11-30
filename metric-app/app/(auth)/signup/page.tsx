@@ -15,14 +15,6 @@ import { sendSignupOtp, verifySignupOtp } from '@/lib/services/auth'
 import { OTP_RESEND_COOLDOWN } from '@/lib/constants/auth'
 import Turnstile, { type TurnstileHandle } from '@/components/auth/Turnstile'
 
-const YEAR_LEVEL_OPTIONS = [
-  { value: 1, label: '1st' },
-  { value: 2, label: '2nd' },
-  { value: 3, label: '3rd' },
-  { value: 4, label: '4th' },
-  { value: 5, label: '5th' },
-]
-
 import { SignupSuccessModal }  from '@/components/auth/signup/SuccessModal'
 import styles from '../auth.module.css'
 
@@ -31,7 +23,7 @@ import styles from '../auth.module.css'
 const STEP_META = {
   id:          { title: "Let's get started",   subtitle: 'Enter your school-issued Student ID'              },
   credentials: { title: 'Create your account', subtitle: 'Your name, contact info, and a secure password'   },
-  program:     { title: 'Choose your program',  subtitle: 'Select your program and current year level'       },
+  program:     { title: 'Choose your program',  subtitle: 'Select your academic program'                      },
   review:      { title: 'Confirm & create',     subtitle: 'Review your details before creating your account' },
   verify:      { title: 'Verify your email',    subtitle: 'Enter the 6-digit code sent to your school email' },
 } as const
@@ -92,7 +84,6 @@ export default function SignupPage() {
   const [programsLoading, setProgramsLoading] = useState(true)
   const [programsError, setProgramsError] = useState<string | null>(null)
   const selectedProgram = state.selectedProgram
-  const maxYear = selectedProgram?.years ?? 4
 
   useEffect(() => {
     let mounted = true
@@ -100,7 +91,7 @@ export default function SignupPage() {
       setProgramsLoading(true)
       const { data, error } = await supabase
         .from('programs')
-        .select('id, code, name, full_name, major, years, school_id')
+        .select('id, code, name, full_name, major, school_id')
         .order('code')
       if (!mounted) { return }
       if (error) {
@@ -395,7 +386,7 @@ export default function SignupPage() {
             </div>
           )}
 
-          {/* ══ STEP 3: Program + year level ══ */}
+          {/* ══ STEP 3: Program ══ */}
           {state.step === 'program' && (
             <div className={styles.form}>
               <div className={styles.fieldGroup}>
@@ -409,13 +400,7 @@ export default function SignupPage() {
                         styles.programBtn,
                         state.programCode === p.code ? styles.programBtnActive : '',
                       ].join(' ')}
-                      onClick={() => patch({
-                        programCode: p.code,
-                        selectedProgram: p,
-                        yearLevel: state.yearLevel !== null && state.yearLevel > (p.years ?? 4)
-                          ? null
-                          : state.yearLevel,
-                      })}
+                      onClick={() => patch({ programCode: p.code, selectedProgram: p })}
                     >
                       {p.code}
                     </button>
@@ -446,38 +431,6 @@ export default function SignupPage() {
                 )}
               </div>
 
-              <div className={styles.fieldGroup}>
-                <label className={styles.label}>Year Level</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.4rem' }}>
-                  {Array.from({ length: maxYear }, (_, i) => i + 1).map((year) => {
-                    const yr = YEAR_LEVEL_OPTIONS.find((option) => option.value === year) ?? {
-                      value: year,
-                      label: String(year),
-                    }
-                    const active = state.yearLevel === yr.value
-                    return (
-                      <button
-                        key={yr.value}
-                        type="button"
-                        onClick={() => patch({ yearLevel: yr.value })}
-                        style={{
-                          padding: '0.5rem 0.25rem', borderRadius: '9px',
-                          border: `1.5px solid ${active ? '#6366f1' : '#e2e8f0'}`,
-                          background: active ? '#eef2ff' : '#fff',
-                          color: active ? '#4338ca' : '#475569',
-                          fontFamily: 'inherit', fontSize: '0.75rem',
-                          fontWeight: active ? 700 : 500,
-                          cursor: 'pointer', transition: 'all 0.15s ease',
-                          textAlign: 'center' as const,
-                        }}
-                      >
-                        {yr.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button type="button" onClick={goBack} style={BACK_BTN}>
                   <ArrowLeft size={15} color="#64748b" />
@@ -486,9 +439,10 @@ export default function SignupPage() {
                   type="button"
                   className={styles.submitBtn}
                   style={{ flex: 1, marginTop: 0 }}
+                  disabled={!selectedProgram}
                   onClick={handleProgramNext}
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.985 }}
+                  whileHover={selectedProgram ? { y: -1 } : {}}
+                  whileTap={selectedProgram ? { scale: 0.985 } : {}}
                 >
                   Continue <ArrowRight size={15} strokeWidth={2.5} />
                 </motion.button>
@@ -515,12 +469,6 @@ export default function SignupPage() {
                       label: 'Program',
                       value: selectedProgram
                         ? selectedProgram.full_name
-                        : '—',
-                    },
-                    {
-                      label: 'Year Level',
-                      value: state.yearLevel !== null
-                        ? (YEAR_LEVEL_OPTIONS.find((y) => y.value === state.yearLevel)?.label ?? '—')
                         : '—',
                     },
                   ] satisfies Array<{ label: string; value: string }>

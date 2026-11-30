@@ -15,17 +15,6 @@ export const PROGRAMS: ReadonlyArray<{ value: string; label: string }> = []
 
 export type ProgramCode = string
 
-// ── Year levels ───────────────────────────────────────────────────────────────
-export const YEAR_LEVEL_OPTIONS = [
-  { value: 1, label: '1st' },
-  { value: 2, label: '2nd' },
-  { value: 3, label: '3rd' },
-  { value: 4, label: '4th' },
-  { value: 5, label: '5th' },
-] as const
-
-export type YearLevel = typeof YEAR_LEVEL_OPTIONS[number]['value'] // 1|2|3|4|5
-
 // ── Signup steps (student only) ───────────────────────────────────────────────
 export type SignupStep = 'id' | 'credentials' | 'program' | 'review'
 
@@ -37,7 +26,6 @@ export interface SignupState {
   phone:       string
   password:    string
   programCode: ProgramCode | ''
-  yearLevel:   YearLevel   | null
 }
 
 export const INITIAL_SIGNUP_STATE: SignupState = {
@@ -48,7 +36,6 @@ export const INITIAL_SIGNUP_STATE: SignupState = {
   phone:       '',
   password:    '',
   programCode: '',
-  yearLevel:   null,
 }
 
 // ── Login form ────────────────────────────────────────────────────────────────

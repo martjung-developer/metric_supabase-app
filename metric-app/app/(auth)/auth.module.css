@@ -414,49 +414,6 @@
  
 .roleHintChange:hover { text-decoration: underline; }
 
-/* ── Detected role badge (inline next to ID label) ── */
-.detectedBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.18rem 0.5rem;
-  border-radius: 20px;
-  font-size: 0.68rem;
-  font-weight: 650;
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-  white-space: nowrap;
-}
- 
-.detectedBadgeMismatch {
-  background: #fff7ed;
-  color: #c2410c;
-  border-color: #fdba74;
-}
- 
-/* ── Mismatch input ring ── */
-.inputMismatch {
-  border-color: #f97316 !important;
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
-}
- 
-/* ── Field warning (softer than error) ── */
-.fieldWarn {
-  display: block;
-  margin-top: 0.28rem;
-  font-size: 0.72rem;
-  color: #c2410c;
-  font-weight: 500;
-}
- 
-/* ── Warning-style error banner ── */
-.errorBannerWarn {
-  background: #fff7ed !important;
-  border-color: #fed7aa !important;
-  color: #c2410c !important;
-}
-
 /* ── Resend ─────────────────────────────────────────────────────────────────── */
 .resendRow { text-align: center; font-size: 0.78rem; color: #6a8aaa; }
 .resendBtn { background: none; border: none; color: #3085d8; font-weight: 700; font-size: 0.78rem; cursor: pointer; font-family: inherit; padding: 0; transition: color 0.13s; }

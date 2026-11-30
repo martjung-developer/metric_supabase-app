@@ -148,7 +148,7 @@ export type Database = {
 
       students: {
         // student_id  → UNIQUE NOT NULL
-        // year_level  → NOT NULL      
+        // year_level  → NULLABLE
         // program_id  → NOT NULL FK    
         // user_id     → UNIQUE FK → auth.users  
         Row: {
@@ -157,7 +157,7 @@ export type Database = {
           student_id:  string          
           full_name:   string | null
           school:      string | null
-          year_level:  number          
+          year_level:  number | null
           target_exam: string | null
           program_code: string
           phone:       string | null
@@ -171,7 +171,7 @@ export type Database = {
           student_id?:   string
           full_name?:   string | null
           school?:       string | null
-          year_level?:   number
+          year_level?:   number | null
           target_exam?:  string | null
           program_code?: string
           phone?:       string | null
@@ -184,7 +184,7 @@ export type Database = {
           full_name?:   string | null
           student_id?:   string
           school?:       string | null
-          year_level?:   number
+          year_level?:   number | null
           target_exam?:  string | null
           program_code?: string
           phone?:       string | null

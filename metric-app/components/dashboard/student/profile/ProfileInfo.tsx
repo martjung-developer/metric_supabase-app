@@ -3,7 +3,7 @@
 
 import { motion }          from 'framer-motion'
 import {
-  Mail, BookOpen, GraduationCap, Target,
+  Mail, GraduationCap, Target,
   Hash, Building2, User,
 } from 'lucide-react'
 import { staggerContainer, fadeUp } from '@/animations/profile/profile'
@@ -29,7 +29,6 @@ export function ProfileInfo({
     { Icon: Mail,          iconColor: '#2563eb', iconBg: '#eff6ff', label: 'Email',       value: profile?.email          ?? '—' },
     { Icon: Hash,          iconColor: '#7c3aed', iconBg: '#f5f3ff', label: 'Student ID',  value: student?.student_id     ?? '—' },
     { Icon: GraduationCap, iconColor: '#d97706', iconBg: '#fffbeb', label: 'Program',     value: programDisplay                  },
-    { Icon: BookOpen,      iconColor: '#059669', iconBg: '#f0fdf4', label: 'Year Level',  value: student?.year_level ? `Year ${student.year_level}` : '—' },
     { Icon: Building2,     iconColor: '#0891b2', iconBg: '#ecfeff', label: 'School',      value: schoolDisplay                   },
     { Icon: Target,        iconColor: '#dc2626', iconBg: '#fef2f2', label: 'Target Exam', value: student?.target_exam    ?? '—' },
   ]

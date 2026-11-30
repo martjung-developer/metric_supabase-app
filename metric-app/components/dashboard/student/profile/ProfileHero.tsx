@@ -2,7 +2,7 @@
 'use client'
 
 import { motion }         from 'framer-motion'
-import { GraduationCap, Target, Hash, School } from 'lucide-react'
+import { Target, Hash, School } from 'lucide-react'
 import { AvatarUploader } from '@/components/dashboard/student/profile/image/AvatarUploader'
 import { heroVariants, avatarVariants } from '@/animations/profile/profile'
 import type { ProfileRow, StudentRow, ProgramRow } from '@/lib/services/student/profile/profile.service'
@@ -60,11 +60,6 @@ export function ProfileHero({
           {program?.code       && (
             <span className={`${styles.heroBadge} ${styles.badgeProgram}`}>
               <School size={10} /> {program.code}
-            </span>
-          )}
-          {student?.year_level && (
-            <span className={`${styles.heroBadge} ${styles.badgeYear}`}>
-              <GraduationCap size={10} /> Year {student.year_level}
             </span>
           )}
           {student?.target_exam && (

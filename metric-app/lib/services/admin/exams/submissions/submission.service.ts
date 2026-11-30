@@ -296,9 +296,10 @@ export async function validateExamAccess(
     (student.program_id !== null && exam.allowed_programs.includes(student.program_id))
 
   const yearAllowed =
+    student.year_level === null ||
     !exam.allowed_year_levels ||
     exam.allowed_year_levels.length === 0 ||
-    (student.year_level !== null && exam.allowed_year_levels.includes(student.year_level))
+    exam.allowed_year_levels.includes(student.year_level)
 
   return ok(programAllowed && yearAllowed)
 }
