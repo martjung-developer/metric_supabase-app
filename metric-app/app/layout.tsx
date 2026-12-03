@@ -47,12 +47,12 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: '/icons/favicon-32.png?v=2',
+        url: '/icons/favicon-32-transparent.png?v=3',
         sizes: '32x32',
         type: 'image/png',
       },
       {
-        url: '/icons/favicon-48.png?v=2',
+        url: '/icons/favicon-48-transparent.png?v=3',
         sizes: '48x48',
         type: 'image/png',
       },
